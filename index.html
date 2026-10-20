@@ -1149,39 +1149,29 @@ body { padding: 0 0 env(safe-area-inset-bottom) 0; }
         alert('Pésate primero para obtener los resultados antes de enviar a Apple Health.');
         return;
       }
-      const w = parseFloat(lastCalculatedMetrics.weightKg.toFixed(1));
-      const f = parseFloat(lastCalculatedMetrics.fatPct.toFixed(1));
-      const b = parseFloat(lastCalculatedMetrics.bmi.toFixed(1));
-      const m = parseFloat(lastCalculatedMetrics.muscleMass.toFixed(1));
-      const a = parseFloat(lastCalculatedMetrics.waterPct.toFixed(1));
+      const peso = parseFloat(lastCalculatedMetrics.weightKg.toFixed(1));
+      const grasa = parseFloat(lastCalculatedMetrics.fatPct.toFixed(1));
+      const imc = parseFloat(lastCalculatedMetrics.bmi.toFixed(1));
+      const magra = parseFloat(lastCalculatedMetrics.leanMass.toFixed(1));
+      const musculo = parseFloat(lastCalculatedMetrics.muscleMass.toFixed(1));
+      const agua = parseFloat(lastCalculatedMetrics.waterPct.toFixed(1));
+      const hueso = parseFloat(lastCalculatedMetrics.boneMass.toFixed(1));
+      const metabolismo = Math.round(lastCalculatedMetrics.bmr);
+      const visceral = Math.round(lastCalculatedMetrics.visceral);
+      const impedancia = Math.round(lastCalculatedMetrics.impedanceOhm);
 
-      // Incluimos todas las variantes (mayúsculas, minúsculas, inglés, español)
-      // para que coincida exactamente con lo que hayas puesto en Shortcuts
+      // JSON en español y en minúscula
       const payload = {
-        peso: w,
-        Peso: w,
-        weight: w,
-        Weight: w,
-
-        grasa: f,
-        Grasa: f,
-        fat: f,
-        Fat: f,
-
-        imc: b,
-        IMC: b,
-        bmi: b,
-        BMI: b,
-
-        musculo: m,
-        Musculo: m,
-        muscle: m,
-        Muscle: m,
-
-        agua: a,
-        Agua: a,
-        water: a,
-        Water: a
+        peso: peso,
+        grasa: grasa,
+        imc: imc,
+        magra: magra,
+        musculo: musculo,
+        agua: agua,
+        hueso: hueso,
+        metabolismo: metabolismo,
+        visceral: visceral,
+        impedancia: impedancia
       };
 
       const jsonStr = JSON.stringify(payload);
@@ -1189,7 +1179,7 @@ body { padding: 0 0 env(safe-area-inset-bottom) 0; }
       // Copiar al portapapeles del iPhone (evita que Bluefy o iOS recorten los parámetros en la URL)
       try {
         await navigator.clipboard.writeText(jsonStr);
-        log('info', `📋 Copiado a Clipboard: ${w}kg, ${f}% grasa, ${b} IMC`);
+        log('info', `📋 Copiado a Clipboard: ${peso}kg, ${grasa}% grasa, ${imc} IMC`);
       } catch (clipErr) {
         // Fallback si el navegador no permite portapapeles directo
         const ta = document.createElement('textarea');
@@ -1213,11 +1203,13 @@ body { padding: 0 0 env(safe-area-inset-bottom) 0; }
       "1. Abre la app 'Atajos' en tu iPhone y pulsa '+' (nuevo atajo).\n" +
       "2. Ponle de nombre exacto: RegistrarBascula\n" +
       "3. Añade la acción: 'Obtener diccionario del texto' y ponle como entrada la 'Entrada del atajo'.\n" +
-      "4. Añade la acción 'Registrar muestra de salud':\n" +
-      "   - Tipo: Peso -> Valor: Diccionario > peso (kg)\n" +
-      "   - Tipo: Porcentaje de grasa corporal -> Valor: Diccionario > grasa (%)\n" +
-      "   - Tipo: IMC -> Valor: Diccionario > imc\n" +
-      "   - Tipo: Masa corporal magra -> Valor: Diccionario > musculo (kg)\n\n" +
+      "4. Añade la acción 'Registrar muestra de salud' para cada dato que quieras guardar:\n" +
+      "   • Tipo: Peso -> Valor: Diccionario > peso (kg)\n" +
+      "   • Tipo: Porcentaje de grasa corporal -> Valor: Diccionario > grasa (%)\n" +
+      "   • Tipo: IMC -> Valor: Diccionario > imc\n" +
+      "   • Tipo: Masa corporal magra -> Valor: Diccionario > magra (kg)\n" +
+      "   • Tipo: Energía en reposo -> Valor: Diccionario > metabolismo (kcal)\n\n" +
+      "(También tienes disponibles en el diccionario: musculo, agua, hueso, visceral e impedancia)\n\n" +
       "¡Listo! Al pulsar el botón rojo se guardarán directamente en Apple Health."
     );
   };
