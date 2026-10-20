@@ -1,0 +1,17 @@
+bundle_id: com.lucenabo.BasculaApp
+display_name: "Health Scale"
+version: "1.0.0"
+build: "1"
+deployment_target: "16.0"
+
+entitlements:
+  com.apple.developer.healthkit: true
+  com.apple.developer.healthkit.access: []
+
+info_plist:
+  NSBluetoothAlwaysUsageDescription: "Esta aplicación necesita Bluetooth para conectarse a la báscula CF390BLE y leer el peso e impedancia."
+  NSBluetoothPeripheralUsageDescription: "Esta aplicación se conecta a la báscula inteligente por Bluetooth Low Energy."
+  NSHealthShareUsageDescription: "Permite leer tus datos básicos de salud para el cálculo de bioimpedancia."
+  NSHealthUpdateUsageDescription: "Permite guardar automáticamente tu peso, grasa corporal e IMC en la app Salud de Apple."
+  UIBackgroundModes:
+    - bluetooth-central

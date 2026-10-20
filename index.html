@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>CF390BLE — Báscula Inteligente</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS — Dark Mode, Mobile-First
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-card: #14141e;
+  --bg-card-alt: #1a1a28;
+  --bg-input: #1e1e2e;
+  --border: #2a2a3e;
+  --text-primary: #e8e8f0;
+  --text-secondary: #8888a0;
+  --text-muted: #555570;
+  --accent: #6c5ce7;
+  --accent-glow: rgba(108, 92, 231, 0.3);
+  --success: #00e676;
+  --warning: #ffab40;
+  --danger: #ff5252;
+  --info: #40c4ff;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+body { padding: 0 0 env(safe-area-inset-bottom) 0; }
+
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* ── Header ── */
+.app-header {
+  text-align: center;
+  padding: 24px 0 16px;
+}
+.app-header h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), #a29bfe);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.app-header .subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ── Browser Warning ── */
+.browser-warning {
+  background: linear-gradient(135deg, #ff5252, #d32f2f);
+  color: white;
+  padding: 16px;
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.browser-warning strong { display: block; font-size: 16px; margin-bottom: 6px; }
+.browser-warning a { color: #ffcdd2; }
+
+/* ── Cards ── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+/* ── Profile Form ── */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.form-group select,
+.form-group input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.form-group select:focus,
+.form-group input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* ── Status Badge ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  transition: all 0.3s;
+}
+.status-bar .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.status-bar[data-status="disconnected"] { background: rgba(255,82,82,0.1); color: var(--danger); }
+.status-bar[data-status="disconnected"] .dot { background: var(--danger); }
+.status-bar[data-status="scanning"]     { background: rgba(255,171,64,0.1); color: var(--warning); }
+.status-bar[data-status="scanning"] .dot { background: var(--warning); animation: pulse 1s infinite; }
+.status-bar[data-status="connected"]    { background: rgba(0,230,118,0.1); color: var(--success); }
+.status-bar[data-status="connected"] .dot { background: var(--success); }
+.status-bar[data-status="receiving"]    { background: rgba(108,92,231,0.1); color: var(--accent); }
+.status-bar[data-status="receiving"] .dot { background: var(--accent); animation: pulse 0.6s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* ── Connect Button ── */
+.btn-connect {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+  margin-bottom: 14px;
+}
+.btn-connect:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent), #a29bfe);
+  color: white;
+  box-shadow: 0 4px 20px var(--accent-glow);
+}
+.btn-connect:not(:disabled):active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 10px var(--accent-glow);
+}
+.btn-connect:disabled {
+  background: var(--bg-card-alt);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* ── Weight Display ── */
+.weight-display {
+  text-align: center;
+  padding: 30px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.weight-display::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, var(--accent-glow), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.weight-display.active::before { opacity: 1; }
+
+.weight-value {
+  font-size: 72px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -3px;
+  line-height: 1;
+  position: relative;
+  transition: color 0.3s;
+}
+.weight-value .unit {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+.weight-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  position: relative;
+}
+.weight-label.stabilized { color: var(--success); font-weight: 600; }
+.weight-label.measuring  { color: var(--warning); }
+
+/* ── Body Composition Results ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.result-item {
+  background: var(--bg-card-alt);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+  transition: all 0.3s;
+}
+.result-item.highlight {
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 15px var(--accent-glow);
+}
+.result-item .label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+.result-item .value {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.result-item .value .small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.result-item .tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  margin-top: 6px;
+}
+.tag.normal  { background: rgba(0,230,118,0.15); color: var(--success); }
+.tag.warning { background: rgba(255,171,64,0.15); color: var(--warning); }
+.tag.danger  { background: rgba(255,82,82,0.15); color: var(--danger); }
+.tag.info    { background: rgba(64,196,255,0.15); color: var(--info); }
+
+.results-section { display: none; }
+.results-section.visible { display: block; }
+
+/* ── Debug Console ── */
+.debug-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  cursor: pointer;
+  margin-bottom: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.debug-toggle .label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.debug-toggle .chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s;
+  font-size: 14px;
+}
+.debug-toggle.open .chevron { transform: rotate(180deg); }
+.debug-toggle.open { border-radius: var(--radius) var(--radius) 0 0; margin-bottom: 0; }
+
+.debug-console {
+  display: none;
+  background: #0c0c14;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  max-height: 260px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+.debug-console.open { display: block; }
+.debug-console .log-line { word-break: break-all; }
+.debug-console .log-line.rx { color: var(--info); }
+.debug-console .log-line.tx { color: var(--success); }
+.debug-console .log-line.info { color: var(--text-secondary); }
+.debug-console .log-line.warn { color: var(--warning); }
+.debug-console .log-line.error { color: var(--danger); }
+.debug-console .log-line .ts { color: var(--text-muted); margin-right: 6px; }
+
+.debug-pkt-count {
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* ── Footer ── */
+.app-footer {
+  text-align: center;
+  padding: 20px 0 30px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ── Animation ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.results-section.visible .result-item {
+  animation: fadeIn 0.3s ease forwards;
+}
+.results-section.visible .result-item:nth-child(2) { animation-delay: 0.05s; }
+.results-section.visible .result-item:nth-child(3) { animation-delay: 0.10s; }
+.results-section.visible .result-item:nth-child(4) { animation-delay: 0.15s; }
+.results-section.visible .result-item:nth-child(5) { animation-delay: 0.20s; }
+.results-section.visible .result-item:nth-child(6) { animation-delay: 0.25s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ── Header ── -->
+  <header class="app-header">
+    <h1>⚖️ CF390BLE Scale</h1>
+    <div class="subtitle">Báscula de Bioimpedancia — Web Bluetooth</div>
+  </header>
+
+  <!-- ── Browser Warning (hidden if Web Bluetooth is supported) ── -->
+  <div id="browserWarning" class="browser-warning" style="display:none">
+    <strong>⚠️ Navegador no compatible</strong>
+    Tu navegador no soporta Web Bluetooth.<br>
+    Usa <strong>Chrome</strong> en escritorio o
+    <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank">
+    Bluefy</a> en iPhone.
+  </div>
+
+  <!-- ── Status Bar ── -->
+  <div id="statusBar" class="status-bar" data-status="disconnected">
+    <span class="dot"></span>
+    <span id="statusText">Desconectado</span>
+  </div>
+
+  <!-- ── Profile Card ── -->
+  <div class="card" id="profileCard">
+    <div class="card-title">👤 Perfil</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="sex">Sexo</label>
+        <select id="sex">
+          <option value="male">Hombre</option>
+          <option value="female">Mujer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="age">Edad</label>
+        <input type="number" id="age" min="10" max="99" value="21">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="height">Altura (cm)</label>
+        <input type="number" id="height" min="100" max="250" value="175">
+      </div>
+      <div class="form-group">
+        <label for="activity">Actividad</label>
+        <select id="activity">
+          <option value="1">Sedentario</option>
+          <option value="2">Moderado</option>
+          <option value="3">Activo</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Connect Button ── -->
+  <button id="btnConnect" class="btn-connect">Conectar y Pesar</button>
+
+  <!-- ── Weight Display ── -->
+  <div class="card weight-display" id="weightCard">
+    <div class="weight-value" id="weightValue">
+      —<span class="unit">kg</span>
+    </div>
+    <div class="weight-label" id="weightLabel">Esperando conexión</div>
+  </div>
+
+  <!-- ── Results ── -->
+  <div class="results-section" id="resultsSection">
+    <div class="card">
+      <div class="card-title">📊 Composición Corporal</div>
+      <div class="results-grid">
+        <div class="result-item highlight">
+          <div class="label">Impedancia</div>
+          <div class="value" id="resImpedance">—<span class="small"> Ω</span></div>
+        </div>
+        <div class="result-item">
+          <div class="label">IMC (BMI)</div>
+          <div class="value" id="resBMI">—</div>
+          <div class="tag" id="tagBMI"></div>
+        </div>
+        <div class="result-item">
+          <div class="label">🔴 Grasa</div>
+          <div class="value" id="resFat">—<span class="small"> %</span></div>
+          <div class="tag" id="tagFat"></div>
+        </div>
+        <div class="result-item">
+          <div class="label">💧 Agua</div>
+          <div class="value" id="resWater">—<span class="small"> %</span></div>
+          <div class="tag" id="tagWater"></div>
+        </div>
+        <div class="result-item">
+          <div class="label">💪 Músculo</div>
+          <div class="value" id="resMuscle">—<span class="small"> kg</span></div>
+        </div>
+        <div class="result-item">
+          <div class="label">🦴 Hueso</div>
+          <div class="value" id="resBone">—<span class="small"> kg</span></div>
+        </div>
+        <div class="result-item">
+          <div class="label">🔥 Metabolismo</div>
+          <div class="value" id="resBMR">—<span class="small"> kcal</span></div>
+        <div class="result-item">
+          <div class="label">🫁 Grasa Visceral</div>
+          <div class="value" id="resVisceral">—</div>
+          <div class="tag" id="tagVisceral"></div>
+        </div>
+      </div>
+
+      <!-- ── Apple Health Sync Button ── -->
+      <button id="btnAppleHealth" class="btn-health" style="margin-top: 14px; width: 100%; padding: 14px; background: linear-gradient(135deg, #ff2d55, #ff3b30); color: white; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 15px rgba(255, 45, 85, 0.3);">
+        <span style="font-size: 18px;">🍎</span>
+        <span>Guardar en Apple Health</span>
+      </button>
+      <div id="healthShortcutHelp" style="margin-top: 8px; font-size: 11px; text-align: center; color: var(--text-muted);">
+        Requiere el atajo gratuito "RegistrarBascula" en iOS. <a href="javascript:showShortcutGuide()" style="color: #ff3b30; text-decoration: underline;">Ver cómo activarlo en 1 minuto</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Debug Console ── -->
+  <div class="debug-toggle" id="debugToggle">
+    <span class="label">🔧 Consola BLE</span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="debug-pkt-count" id="pktCount">0</span>
+      <span class="chevron">▼</span>
+    </div>
+  </div>
+  <div class="debug-console" id="debugConsole"></div>
+
+  <!-- ── Footer ── -->
+  <div class="app-footer">
+    CF390BLE Protocol — Reverse-engineered via BLE capture<br>
+    Chip TI CC2541 · Firmware V3.1 · Servicio FFF0
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   JavaScript — Web Bluetooth + Protocol Parser + BIA Formulas
+   ═══════════════════════════════════════════════════════════════
+
+   PROTOCOLO DESCIFRADO (ingeniería inversa en vivo):
+
+   Servicio GATT:  FFF0
+
+   Variante A (descubierta por GATT dump real):
+     FFF1 = Write   (envío de comandos/perfil)
+     FFF4 = Notify  (recepción de peso/impedancia)
+
+   Variante B (documentación SDK Senssun):
+     FFF1 = Notify  (recepción)
+     FFF2 = Write   (envío)
+
+   El código auto-detecta qué variante tiene el dispositivo
+   inspeccionando las propiedades de cada característica.
+
+   TRAMA de 11 bytes (notificación):
+     [0]  Header        0xCF
+     [1]  Impedancia Lo (LE, /10 → Ω; 0x00 en paquete continuo)
+     [2]  Impedancia Hi
+     [3]  Peso Lo       (LE, /100 → kg)
+     [4]  Peso Hi
+     [5]  Dato corp. 1  (solo en paquete final)
+     [6]  Dato corp. 2
+     [7]  Dato corp. 3
+     [8]  Reservado
+     [9]  Flag estab.   0x01=continuo, 0x00=estabilizado
+     [10] Checksum      XOR(byte[0..9])
+
+   PERFIL antropométrico (9 bytes, se escribe):
+     [0xA5, 0x10, userByte, age, height, 0x00, 0x00, chkXOR, 0x00]
+     userByte = (sex==male ? 1 : 0) | (activityLevel << 1)
+   ═══════════════════════════════════════════════════════════════ */
+
+(() => {
+  'use strict';
+
+  // ─── UUIDs (strings completos requeridos por Bluefy / iOS CoreBluetooth) ───
+  const SVC_UUID       = '0000fff0-0000-1000-8000-00805f9b34fb';
+  const CHAR_FFF1_UUID = '0000fff1-0000-1000-8000-00805f9b34fb';
+  const CHAR_FFF2_UUID = '0000fff2-0000-1000-8000-00805f9b34fb';
+  const CHAR_FFF4_UUID = '0000fff4-0000-1000-8000-00805f9b34fb';
+
+  // ─── DOM ───
+  const $ = id => document.getElementById(id);
+  const statusBar   = $('statusBar');
+  const statusText  = $('statusText');
+  const btnConnect  = $('btnConnect');
+  const weightValue = $('weightValue');
+  const weightLabel = $('weightLabel');
+  const weightCard  = $('weightCard');
+  const resultsSection = $('resultsSection');
+  const debugConsole = $('debugConsole');
+  const debugToggle  = $('debugToggle');
+  const pktCountBadge = $('pktCount');
+
+  // ─── State ───
+  let bleDevice = null;
+  let gattServer = null;
+  let charNotify = null;   // Característica de notificación (FFF4 o FFF1)
+  let charWrite  = null;   // Característica de escritura (FFF1 o FFF2)
+  let packetCount = 0;
+  let lastStableWeight = 0;
+  let lastImpedance = 0;
+  let isStabilized = false;
+  let hasImpedance = false;
+  let lastCalculatedMetrics = null;
+
+  // ═══════════════════════════════════════════════════════════
+  // 1. VERIFICACIÓN DE SOPORTE WEB BLUETOOTH
+  // ═══════════════════════════════════════════════════════════
+  if (!navigator.bluetooth) {
+    $('browserWarning').style.display = 'block';
+    btnConnect.disabled = true;
+    btnConnect.textContent = 'No soportado';
+    log('error', 'navigator.bluetooth no disponible en este navegador.');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 2. PERFIL — Persistencia en localStorage
+  // ═══════════════════════════════════════════════════════════
+  const profileFields = ['sex', 'age', 'height', 'activity'];
+
+  function loadProfile() {
+    profileFields.forEach(f => {
+      const saved = localStorage.getItem('scale_' + f);
+      if (saved) $(f).value = saved;
+    });
+  }
+
+  function saveProfile() {
+    profileFields.forEach(f => localStorage.setItem('scale_' + f, $(f).value));
+  }
+
+  function getProfile() {
+    return {
+      sex:      $('sex').value,
+      age:      parseInt($('age').value) || 21,
+      heightCm: parseInt($('height').value) || 175,
+      activity: parseInt($('activity').value) || 1,
+    };
+  }
+
+  profileFields.forEach(f => $(f).addEventListener('change', saveProfile));
+  profileFields.forEach(f => $(f).addEventListener('input', saveProfile));
+  loadProfile();
+
+  // ═══════════════════════════════════════════════════════════
+  // 3. DEBUG CONSOLE
+  // ═══════════════════════════════════════════════════════════
+  debugToggle.addEventListener('click', () => {
+    debugToggle.classList.toggle('open');
+    debugConsole.classList.toggle('open');
+  });
+
+  function log(type, msg) {
+    const ts = new Date().toLocaleTimeString('es-ES', { hour12: false });
+    const line = document.createElement('div');
+    line.className = 'log-line ' + type;
+    line.innerHTML = `<span class="ts">${ts}</span>${escHtml(msg)}`;
+    debugConsole.appendChild(line);
+    debugConsole.scrollTop = debugConsole.scrollHeight;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 4. STATUS BAR
+  // ═══════════════════════════════════════════════════════════
+  function setStatus(status, text) {
+    statusBar.dataset.status = status;
+    statusText.textContent = text;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 5. HANDSHAKE — Paquete de perfil antropométrico (9 bytes)
+  // ═══════════════════════════════════════════════════════════
+  /**
+   * Construye el payload de 9 bytes para enviar el perfil del
+   * usuario a la báscula a través de la característica de escritura.
+   *
+   * Formato: [0xA5, 0x10, userByte, age, height, 0x00, 0x00, chkXOR, 0x00]
+   *
+   * userByte:
+   *   bit 0     = sexo (0 = mujer, 1 = hombre)
+   *   bits 1-3  = nivel de actividad (1-3)
+   *
+   * checksum: XOR de bytes [0..6]
+   */
+  function buildProfilePacket(profile) {
+    const userByte = (profile.sex === 'male' ? 1 : 0) | ((profile.activity & 0x07) << 1);
+    const pkt = new Uint8Array([
+      0xA5,                    // Header
+      0x10,                    // Command: set user profile
+      userByte,                // Sex + activity
+      profile.age & 0xFF,      // Age
+      profile.heightCm & 0xFF, // Height
+      0x00,                    // Reserved
+      0x00,                    // Reserved
+      0x00,                    // Checksum placeholder
+      0x00,                    // Reserved
+    ]);
+    // Checksum: XOR de bytes 0..6
+    let chk = 0;
+    for (let i = 0; i < 7; i++) chk ^= pkt[i];
+    pkt[7] = chk;
+    return pkt;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 6. PARSER DE NOTIFICACIONES (Protocolo CF390BLE)
+  // ═══════════════════════════════════════════════════════════
+  /**
+   * Procesa cada notificación de la báscula.
+   *
+   * Trama estándar de 11 bytes con header 0xCF:
+   *
+   *   Peso (kg)      = ((byte[4] << 8) | byte[3]) / 100
+   *   Impedancia (Ω) = ((byte[2] << 8) | byte[1]) / 10
+   *   Estabilizado   = byte[9] === 0x00
+   *   Checksum OK    = XOR(byte[0..9]) === byte[10]
+   *
+   * El paquete final (con impedancia) tiene bytes[1:3] != 0
+   * y llega unos segundos después de la estabilización del peso,
+   * cuando el usuario permanece descalzo sobre los electrodos.
+   */
+  function onNotification(event) {
+    const buf = event.target.value;
+    const data = new Uint8Array(buf.buffer);
+
+    packetCount++;
+    pktCountBadge.textContent = packetCount;
+
+    // Log crudo
+    const hex = Array.from(data).map(b => b.toString(16).padStart(2, '0')).join(' ');
+    const dec = '[' + Array.from(data).join(', ') + ']';
+    log('rx', `PKT#${packetCount} len=${data.length}  ${hex}`);
+    log('rx', `  dec: ${dec}`);
+
+    // ── Validar trama ──
+    if (data.length < 11 || data[0] !== 0xCF) {
+      log('warn', `  ⚠ Trama ignorada (len=${data.length}, hdr=0x${data[0]?.toString(16)})`);
+      return;
+    }
+
+    // ── Verificar checksum (XOR bytes 0..9) ──
+    let xor = 0;
+    for (let i = 0; i < 10; i++) xor ^= data[i];
+    if (xor !== data[10]) {
+      log('warn', `  ⚠ Checksum inválido: calc=0x${xor.toString(16)}, recv=0x${data[10].toString(16)}`);
+      return;
+    }
+
+    // ── Decodificar peso ──
+    // Little-endian 16-bit en bytes [3] (lo) y [4] (hi), dividido por 100
+    const weightRaw = (data[4] << 8) | data[3];
+    const weightKg  = weightRaw / 100.0;
+
+    // ── Decodificar impedancia ──
+    // Little-endian 16-bit en bytes [1] (lo) y [2] (hi), dividido por 10
+    const impRaw = (data[2] << 8) | data[1];
+    const impedanceOhm = impRaw / 10.0;
+
+    // ── Flag de estabilización ──
+    // byte[9] = 0x01 → peso en movimiento (continuo)
+    // byte[9] = 0x00 → peso estabilizado (bloqueado)
+    const stable = data[9] === 0x00;
+
+    // ── Actualizar UI ──
+    setStatus('receiving', 'Recibiendo datos');
+
+    if (weightKg > 0) {
+      weightValue.innerHTML = `${weightKg.toFixed(1)}<span class="unit">kg</span>`;
+      weightCard.classList.add('active');
+    }
+
+    if (stable && weightKg > 0) {
+      isStabilized = true;
+      lastStableWeight = weightKg;
+      weightLabel.className = 'weight-label stabilized';
+      weightLabel.textContent = '🔒 Peso estabilizado';
+      log('info', `  ✅ ESTABILIZADO: ${weightKg.toFixed(1)} kg`);
+    } else if (weightKg > 0) {
+      weightLabel.className = 'weight-label measuring';
+      weightLabel.textContent = '📊 Midiendo...';
+    }
+
+    if (impedanceOhm > 0) {
+      hasImpedance = true;
+      lastImpedance = impedanceOhm;
+      log('info', `  ⚡ IMPEDANCIA: ${impedanceOhm.toFixed(1)} Ω`);
+
+      // Con impedancia + peso estabilizado → calcular composición corporal
+      if (lastStableWeight > 0) {
+        showResults(lastStableWeight, impedanceOhm);
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 7. FÓRMULAS DE COMPOSICIÓN CORPORAL (BIA)
+  // ═══════════════════════════════════════════════════════════
+  /**
+   * Calcula la composición corporal usando fórmulas publicadas de
+   * bioimpedancia eléctrica (BIA):
+   *
+   * - Masa libre de grasa (FFM): Lukaski et al. / Kyle et al.
+   *     Hombre: FFM = 0.734·(H²/Z) + 0.116·W - 0.096·Age + 3.152
+   *     Mujer:  FFM = 0.706·(H²/Z) + 0.120·W - 0.077·Age + 1.414
+   *
+   * - Grasa corporal: W - FFM
+   * - Agua corporal:  FFM × 73% (constante fisiológica)
+   * - Masa muscular:  FFM × 78%
+   * - Masa ósea:      Brozek & Heymsfield estimation
+   * - BMR:            Ecuación de Mifflin-St Jeor
+   * - Grasa visceral: Heurística por BMI + edad
+   */
+  function computeBodyComposition(weightKg, impedanceOhm) {
+    const p = getProfile();
+    const hCm = p.heightCm;
+    const hM  = hCm / 100;
+    const isMale = p.sex === 'male';
+
+    // BMI
+    const bmi = weightKg / (hM * hM);
+
+    // Masa libre de grasa (Lean Body Mass) via BIA
+    let leanMass;
+    if (isMale) {
+      leanMass = 0.734 * (hCm * hCm / impedanceOhm)
+               + 0.116 * weightKg
+               - 0.096 * p.age
+               + 3.152;
+    } else {
+      leanMass = 0.706 * (hCm * hCm / impedanceOhm)
+               + 0.120 * weightKg
+               - 0.077 * p.age
+               + 1.414;
+    }
+    // Clamp a rango razonable
+    leanMass = Math.max(leanMass, weightKg * 0.40);
+    leanMass = Math.min(leanMass, weightKg * 0.95);
+
+    // Grasa corporal
+    const fatMass = weightKg - leanMass;
+    const fatPct  = (fatMass / weightKg) * 100;
+
+    // Agua corporal (tejido magro = ~73% agua)
+    const waterPct = (leanMass * 0.73 / weightKg) * 100;
+
+    // Masa muscular (~78% de masa magra)
+    const muscleMass = leanMass * 0.78;
+
+    // Masa ósea (Brozek & Heymsfield estimation)
+    let boneMass;
+    if (isMale) {
+      boneMass = 0.18016 * Math.pow(leanMass, 0.05158) * Math.pow(weightKg, 0.37990);
+    } else {
+      boneMass = 0.24199 * Math.pow(leanMass, 0.05158) * Math.pow(weightKg, 0.23400);
+    }
+
+    // BMR — Mifflin-St Jeor
+    let bmr;
+    if (isMale) {
+      bmr = 10 * weightKg + 6.25 * hCm - 5 * p.age + 5;
+    } else {
+      bmr = 10 * weightKg + 6.25 * hCm - 5 * p.age - 161;
+    }
+
+    // Grasa visceral (escala 1-59, heurística)
+    let visceral;
+    if (isMale) {
+      visceral = p.age * 0.15 + bmi * 0.55 - 9.0;
+    } else {
+      visceral = p.age * 0.12 + bmi * 0.50 - 11.0;
+    }
+    visceral = Math.max(1, Math.min(59, visceral));
+
+    return { bmi, fatPct, waterPct, muscleMass, boneMass, bmr, visceral, leanMass };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 8. MOSTRAR RESULTADOS
+  // ═══════════════════════════════════════════════════════════
+  function showResults(weightKg, impedanceOhm) {
+    const bc = computeBodyComposition(weightKg, impedanceOhm);
+
+    $('resImpedance').innerHTML = `${impedanceOhm.toFixed(0)}<span class="small"> Ω</span>`;
+    $('resBMI').textContent = bc.bmi.toFixed(1);
+    $('resFat').innerHTML = `${bc.fatPct.toFixed(1)}<span class="small"> %</span>`;
+    $('resWater').innerHTML = `${bc.waterPct.toFixed(1)}<span class="small"> %</span>`;
+    $('resMuscle').innerHTML = `${bc.muscleMass.toFixed(1)}<span class="small"> kg</span>`;
+    $('resBone').innerHTML = `${bc.boneMass.toFixed(1)}<span class="small"> kg</span>`;
+    $('resBMR').innerHTML = `${Math.round(bc.bmr)}<span class="small"> kcal</span>`;
+    $('resVisceral').textContent = Math.round(bc.visceral);
+
+    // Tags / etiquetas de rango
+    setBMITag(bc.bmi);
+    setFatTag(bc.fatPct);
+    setWaterTag(bc.waterPct);
+    setVisceralTag(bc.visceral);
+
+    lastCalculatedMetrics = { weightKg, impedanceOhm, ...bc };
+    resultsSection.classList.add('visible');
+    log('info', `📊 Composición: Grasa=${bc.fatPct.toFixed(1)}% Agua=${bc.waterPct.toFixed(1)}% Músculo=${bc.muscleMass.toFixed(1)}kg BMI=${bc.bmi.toFixed(1)}`);
+  }
+
+  function setBMITag(bmi) {
+    const el = $('tagBMI');
+    if (bmi < 18.5)     { el.textContent = 'Bajo peso'; el.className = 'tag warning'; }
+    else if (bmi < 25)  { el.textContent = 'Normal';    el.className = 'tag normal'; }
+    else if (bmi < 30)  { el.textContent = 'Sobrepeso'; el.className = 'tag warning'; }
+    else                { el.textContent = 'Obesidad';   el.className = 'tag danger'; }
+  }
+
+  function setFatTag(fat) {
+    const el = $('tagFat');
+    const p = getProfile();
+    const thresholds = p.sex === 'male' ? [14, 18, 25] : [21, 25, 32];
+    if (fat < thresholds[0])      { el.textContent = 'Atleta';  el.className = 'tag info'; }
+    else if (fat < thresholds[1]) { el.textContent = 'Fitness'; el.className = 'tag normal'; }
+    else if (fat < thresholds[2]) { el.textContent = 'Normal';  el.className = 'tag normal'; }
+    else                          { el.textContent = 'Alto';    el.className = 'tag danger'; }
+  }
+
+  function setWaterTag(water) {
+    const el = $('tagWater');
+    if (water < 45)      { el.textContent = 'Bajo';   el.className = 'tag warning'; }
+    else if (water < 65) { el.textContent = 'Normal'; el.className = 'tag normal'; }
+    else                 { el.textContent = 'Alto';   el.className = 'tag info'; }
+  }
+
+  function setVisceralTag(vf) {
+    const el = $('tagVisceral');
+    if (vf <= 9)       { el.textContent = 'Normal';   el.className = 'tag normal'; }
+    else if (vf <= 14) { el.textContent = 'Alto';     el.className = 'tag warning'; }
+    else               { el.textContent = 'Muy alto'; el.className = 'tag danger'; }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 9. CONEXIÓN WEB BLUETOOTH
+  // ═══════════════════════════════════════════════════════════
+  /**
+   * Flujo de conexión:
+   *
+   * 1. requestDevice() — el usuario elige la báscula "Health Scale"
+   * 2. connectGATT()   — se conecta al servidor GATT
+   * 3. getService()    — obtiene el servicio FFF0
+   * 4. AUTO-DETECCIÓN  — inspecciona las propiedades de FFF1, FFF2, FFF4
+   *    para decidir cuál es notify y cuál es write
+   * 5. startNotifications() — se suscribe a la característica de notify
+   * 6. writeValue()    — envía el perfil antropométrico
+   */
+  async function connect() {
+    try {
+      // Reset state
+      packetCount = 0;
+      pktCountBadge.textContent = '0';
+      isStabilized = false;
+      hasImpedance = false;
+      lastStableWeight = 0;
+      lastImpedance = 0;
+      resultsSection.classList.remove('visible');
+      weightValue.innerHTML = '—<span class="unit">kg</span>';
+      weightLabel.textContent = 'Buscando báscula...';
+      weightLabel.className = 'weight-label';
+      weightCard.classList.remove('active');
+      debugConsole.innerHTML = '';
+
+      setStatus('scanning', 'Buscando báscula...');
+      btnConnect.textContent = 'Buscando...';
+
+      log('info', '🔍 Solicitando dispositivo BLE (Health Scale)...');
+
+      // ── Paso 1: Solicitar dispositivo ──
+      // Usamos filtros por nombre y servicios, con fallback a acceptAllDevices para Bluefy
+      const bleFilters = {
+        filters: [
+          { name: 'Health Scale' },
+          { namePrefix: 'Health' },
+          { namePrefix: 'Scale' },
+          { services: [SVC_UUID] },
+          { services: ['fff0'] }
+        ],
+        optionalServices: [
+          SVC_UUID, 'fff0',
+          CHAR_FFF1_UUID, 'fff1',
+          CHAR_FFF2_UUID, 'fff2',
+          CHAR_FFF4_UUID, 'fff4'
+        ]
+      };
+
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice(bleFilters);
+      } catch (filterErr) {
+        const fMsg = String(filterErr?.message || filterErr || '');
+        if (fMsg.includes('cancelled') || filterErr?.name === 'NotFoundError') {
+          throw filterErr;
+        }
+        log('warn', 'Reintentando escaneo amplio (acceptAllDevices)...');
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            SVC_UUID, 'fff0',
+            CHAR_FFF1_UUID, 'fff1',
+            CHAR_FFF2_UUID, 'fff2',
+            CHAR_FFF4_UUID, 'fff4'
+          ]
+        });
+      }
+
+      btnConnect.disabled = true;
+      log('info', `✅ Dispositivo: ${bleDevice.name || 'Desconocido'} (${bleDevice.id})`);
+      bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+      // ── Paso 2: Conectar GATT ──
+      setStatus('scanning', 'Conectando GATT...');
+      log('info', '🔗 Conectando al servidor GATT...');
+      gattServer = await bleDevice.gatt.connect();
+      log('info', '✅ GATT conectado.');
+
+      // ── Paso 3: Obtener servicio FFF0 ──
+      log('info', '📌 Obteniendo servicio FFF0...');
+      let service = null;
+      try {
+        service = await gattServer.getPrimaryService(SVC_UUID);
+      } catch (svcErr) {
+        log('warn', 'Reintentando getPrimaryService con fff0...');
+        service = await gattServer.getPrimaryService('fff0');
+      }
+
+      // ── Paso 4: Auto-detección de características ──
+      // La báscula puede usar dos variantes del protocolo:
+      //   Variante A (real): FFF1=Write, FFF4=Notify
+      //   Variante B (SDK):  FFF1=Notify, FFF2=Write
+      //
+      // Intentamos obtener todas y elegimos por propiedades.
+      log('info', '🔎 Auto-detectando características...');
+
+      let fff1 = null, fff2 = null, fff4 = null;
+
+      try { fff1 = await service.getCharacteristic(CHAR_FFF1_UUID); } catch(e) {
+        try { fff1 = await service.getCharacteristic('fff1'); } catch(e2) {}
+      }
+      try { fff2 = await service.getCharacteristic(CHAR_FFF2_UUID); } catch(e) {
+        try { fff2 = await service.getCharacteristic('fff2'); } catch(e2) {}
+      }
+      try { fff4 = await service.getCharacteristic(CHAR_FFF4_UUID); } catch(e) {
+        try { fff4 = await service.getCharacteristic('fff4'); } catch(e2) {}
+      }
+
+      // Decidir notify y write según propiedades disponibles
+      charNotify = null;
+      charWrite  = null;
+
+      // Preferencia: FFF4 para notify (variante real descubierta)
+      if (fff4 && fff4.properties.notify) {
+        charNotify = fff4;
+        log('info', '  → Notify: FFF4 ✅ (variante A)');
+      } else if (fff1 && fff1.properties.notify) {
+        charNotify = fff1;
+        log('info', '  → Notify: FFF1 ✅ (variante B/SDK)');
+      }
+
+      // Preferencia: FFF2 para write si existe, sino FFF1
+      if (fff2 && (fff2.properties.write || fff2.properties.writeWithoutResponse)) {
+        charWrite = fff2;
+        log('info', '  → Write: FFF2 ✅ (variante B/SDK)');
+      } else if (fff1 && (fff1.properties.write || fff1.properties.writeWithoutResponse)) {
+        charWrite = fff1;
+        log('info', '  → Write: FFF1 ✅ (variante A)');
+      }
+
+      if (!charNotify) {
+        throw new Error('No se encontró característica de notificación (FFF1/FFF4).');
+      }
+
+      // ── Paso 5: Suscribirse a notificaciones ──
+      log('info', '📡 Suscribiendo a notificaciones...');
+      charNotify.addEventListener('characteristicvaluechanged', onNotification);
+      await charNotify.startNotifications();
+      log('info', '✅ Suscrito. Esperando datos de la báscula...');
+
+      // ── Paso 6: Enviar perfil antropométrico ──
+      if (charWrite) {
+        const profile = getProfile();
+        const pkt = buildProfilePacket(profile);
+        const hexPkt = Array.from(pkt).map(b => b.toString(16).padStart(2, '0')).join(' ');
+        log('tx', `📤 Enviando perfil: ${hexPkt}`);
+        log('tx', `   sex=${profile.sex} age=${profile.age} h=${profile.heightCm}cm act=${profile.activity}`);
+        try {
+          if (charWrite.properties.writeWithoutResponse) {
+            await charWrite.writeValueWithoutResponse(pkt);
+          } else {
+            await charWrite.writeValueWithResponse(pkt);
+          }
+          log('info', '✅ Perfil enviado.');
+        } catch (e) {
+          log('warn', `⚠ Error enviando perfil: ${e.message}`);
+        }
+      } else {
+        log('warn', '⚠ No hay característica de escritura. Perfil no enviado.');
+      }
+
+      setStatus('connected', 'Conectado — Súbete a la báscula');
+      weightLabel.textContent = '🦶 Súbete a la báscula descalzo';
+      btnConnect.textContent = 'Desconectar';
+      btnConnect.disabled = false;
+
+    } catch (err) {
+      const errStr = (err && typeof err === 'object')
+        ? (err.message || err.name || JSON.stringify(err))
+        : String(err);
+
+      if (errStr.includes('cancelled') || errStr.includes('User cancelled') || err?.name === 'NotFoundError') {
+        log('info', 'Emparejamiento cancelado por el usuario o no se seleccionó dispositivo.');
+        setStatus('disconnected', 'Desconectado');
+      } else {
+        log('error', `❌ Error: ${errStr}`);
+        log('warn', '💡 Consejo: Recuerda pisar la báscula para que despierte antes de conectar, y comprueba que Bluefy tiene permiso de Bluetooth en Ajustes del iPhone.');
+        setStatus('disconnected', 'Error de conexión');
+      }
+      resetUI();
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 10. DESCONEXIÓN Y RECONEXIÓN
+  // ═══════════════════════════════════════════════════════════
+  function onDisconnected() {
+    log('warn', '⚠ Báscula desconectada.');
+    setStatus('disconnected', 'Desconectado');
+    weightLabel.textContent = hasImpedance
+      ? '✅ Medición completada'
+      : '⚠ Desconectado antes de obtener impedancia';
+    weightCard.classList.remove('active');
+    resetUI();
+  }
+
+  function disconnect() {
+    if (bleDevice && bleDevice.gatt.connected) {
+      log('info', '🔌 Desconectando...');
+      bleDevice.gatt.disconnect();
+    }
+    resetUI();
+  }
+
+  function resetUI() {
+    btnConnect.textContent = 'Conectar y Pesar';
+    btnConnect.disabled = false;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 11. EVENT LISTENERS
+  // ═══════════════════════════════════════════════════════════
+  btnConnect.addEventListener('click', () => {
+    if (bleDevice && bleDevice.gatt.connected) {
+      disconnect();
+    } else {
+      connect();
+    }
+  });
+
+  const btnAppleHealth = $('btnAppleHealth');
+  if (btnAppleHealth) {
+    btnAppleHealth.addEventListener('click', async () => {
+      if (!lastCalculatedMetrics) {
+        alert('Pésate primero para obtener los resultados antes de enviar a Apple Health.');
+        return;
+      }
+      const w = parseFloat(lastCalculatedMetrics.weightKg.toFixed(1));
+      const f = parseFloat(lastCalculatedMetrics.fatPct.toFixed(1));
+      const b = parseFloat(lastCalculatedMetrics.bmi.toFixed(1));
+      const m = parseFloat(lastCalculatedMetrics.muscleMass.toFixed(1));
+      const a = parseFloat(lastCalculatedMetrics.waterPct.toFixed(1));
+
+      // Incluimos todas las variantes (mayúsculas, minúsculas, inglés, español)
+      // para que coincida exactamente con lo que hayas puesto en Shortcuts
+      const payload = {
+        peso: w,
+        Peso: w,
+        weight: w,
+        Weight: w,
+
+        grasa: f,
+        Grasa: f,
+        fat: f,
+        Fat: f,
+
+        imc: b,
+        IMC: b,
+        bmi: b,
+        BMI: b,
+
+        musculo: m,
+        Musculo: m,
+        muscle: m,
+        Muscle: m,
+
+        agua: a,
+        Agua: a,
+        water: a,
+        Water: a
+      };
+
+      const jsonStr = JSON.stringify(payload);
+
+      // Copiar al portapapeles del iPhone (evita que Bluefy o iOS recorten los parámetros en la URL)
+      try {
+        await navigator.clipboard.writeText(jsonStr);
+        log('info', `📋 Copiado a Clipboard: ${w}kg, ${f}% grasa, ${b} IMC`);
+      } catch (clipErr) {
+        // Fallback si el navegador no permite portapapeles directo
+        const ta = document.createElement('textarea');
+        ta.value = jsonStr;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+
+      // Abrimos el atajo indicando input=clipboard
+      const url = `shortcuts://run-shortcut?name=RegistrarBascula&input=clipboard&text=${encodeURIComponent(jsonStr)}`;
+      log('info', `🍏 Abriendo Atajo RegistrarBascula...`);
+      window.location.href = url;
+    });
+  }
+
+  window.showShortcutGuide = () => {
+    alert(
+      "Pasos en tu iPhone (solo se hace una vez):\n\n" +
+      "1. Abre la app 'Atajos' en tu iPhone y pulsa '+' (nuevo atajo).\n" +
+      "2. Ponle de nombre exacto: RegistrarBascula\n" +
+      "3. Añade la acción: 'Obtener diccionario del texto' y ponle como entrada la 'Entrada del atajo'.\n" +
+      "4. Añade la acción 'Registrar muestra de salud':\n" +
+      "   - Tipo: Peso -> Valor: Diccionario > peso (kg)\n" +
+      "   - Tipo: Porcentaje de grasa corporal -> Valor: Diccionario > grasa (%)\n" +
+      "   - Tipo: IMC -> Valor: Diccionario > imc\n" +
+      "   - Tipo: Masa corporal magra -> Valor: Diccionario > musculo (kg)\n\n" +
+      "¡Listo! Al pulsar el botón rojo se guardarán directamente en Apple Health."
+    );
+  };
+
+})();
+</script>
+</body>
+</html>
