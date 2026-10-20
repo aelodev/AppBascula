@@ -1153,31 +1153,19 @@ body { padding: 0 0 env(safe-area-inset-bottom) 0; }
       const grasaStr = lastCalculatedMetrics.fatPct.toFixed(1);
       const imcStr = lastCalculatedMetrics.bmi.toFixed(1);
       const magraStr = lastCalculatedMetrics.leanMass.toFixed(1);
-      const musculoStr = lastCalculatedMetrics.muscleMass.toFixed(1);
-      const aguaStr = lastCalculatedMetrics.waterPct.toFixed(1);
-      const huesoStr = lastCalculatedMetrics.boneMass.toFixed(1);
-      const metabolismo = Math.round(lastCalculatedMetrics.bmr);
-      const visceral = Math.round(lastCalculatedMetrics.visceral);
-      const impedancia = Math.round(lastCalculatedMetrics.impedanceOhm);
 
-      // JSON en español, en minúscula y con decimales siempre con punto (.)
+      // JSON en español, minúsculas y con decimales con punto (.) exclusivo para HealthKit
       const jsonStr = `{\n` +
         `  "peso": ${pesoStr},\n` +
         `  "grasa": ${grasaStr},\n` +
         `  "imc": ${imcStr},\n` +
-        `  "magra": ${magraStr},\n` +
-        `  "musculo": ${musculoStr},\n` +
-        `  "agua": ${aguaStr},\n` +
-        `  "hueso": ${huesoStr},\n` +
-        `  "metabolismo": ${metabolismo},\n` +
-        `  "visceral": ${visceral},\n` +
-        `  "impedancia": ${impedancia}\n` +
+        `  "magra": ${magraStr}\n` +
         `}`;
 
       // Copiar al portapapeles del iPhone (evita que Bluefy o iOS recorten los parámetros en la URL)
       try {
         await navigator.clipboard.writeText(jsonStr);
-        log('info', `📋 Copiado a Clipboard: ${pesoStr}kg, ${grasaStr}% grasa, ${imcStr} IMC`);
+        log('info', `📋 Copiado a Clipboard: ${pesoStr}kg, ${grasaStr}% grasa, ${imcStr} IMC, ${magraStr}kg magra`);
       } catch (clipErr) {
         // Fallback si el navegador no permite portapapeles directo
         const ta = document.createElement('textarea');
@@ -1201,14 +1189,12 @@ body { padding: 0 0 env(safe-area-inset-bottom) 0; }
       "1. Abre la app 'Atajos' en tu iPhone y pulsa '+' (nuevo atajo).\n" +
       "2. Ponle de nombre exacto: RegistrarBascula\n" +
       "3. Añade la acción: 'Obtener diccionario del texto' y ponle como entrada la 'Entrada del atajo'.\n" +
-      "4. Añade la acción 'Registrar muestra de salud' para cada dato que quieras guardar:\n" +
+      "4. Añade 4 acciones de 'Registrar muestra de salud':\n" +
       "   • Tipo: Peso -> Valor: Diccionario > peso (kg)\n" +
       "   • Tipo: Porcentaje de grasa corporal -> Valor: Diccionario > grasa (%)\n" +
       "   • Tipo: IMC -> Valor: Diccionario > imc\n" +
-      "   • Tipo: Masa corporal magra -> Valor: Diccionario > magra (kg)\n" +
-      "   • Tipo: Energía en reposo -> Valor: Diccionario > metabolismo (kcal)\n\n" +
-      "(También tienes disponibles en el diccionario: musculo, agua, hueso, visceral e impedancia)\n\n" +
-      "¡Listo! Al pulsar el botón rojo se guardarán directamente en Apple Health."
+      "   • Tipo: Masa corporal magra -> Valor: Diccionario > magra (kg)\n\n" +
+      "¡Listo! Al pulsar el botón se guardarán automáticamente en Apple Health."
     );
   };
 
